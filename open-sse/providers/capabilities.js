@@ -164,6 +164,10 @@ const KIRO_GPT_5_6_CAPABILITIES = { vision: true, reasoning: true, search: true,
 // (lower than OpenAI API's 1.05M). Sol differs from Terra/Luna. #2720
 const CODEX_GPT_56_SOL_CAPS  = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 372000, maxOutput: 128000 };
 const CODEX_GPT_56_DEFAULT_CAPS = { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 };
+const OPENAI_GPT_6_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 1050000 };
+const OPENAI_GPT_62_CAPS = { ...OPENAI_GPT_6_CAPS, thinkingCanDisable: false };
+const CODEX_GPT_62_SOL_CAPS = { ...OPENAI_GPT_62_CAPS, contextWindow: 500000 };
+const CODEX_GPT_62_ASTRA_CAPS = { ...CODEX_GPT_62_SOL_CAPS, contextWindow: 272000 };
 
 /**
  * Provider-specific capability overrides. Keyed by provider alias/id.
@@ -186,7 +190,19 @@ export const PROVIDER_CAPABILITIES = {
     "deepseek-ai/deepseek-v4-pro": { reasoning: true, thinkingFormat: "openai", contextWindow: 1000000, maxOutput: 65536 },
     "deepseek-ai/deepseek-v4-flash": { reasoning: true, thinkingFormat: "openai", contextWindow: 1000000, maxOutput: 65536 },
   },
+  "openai": {
+    "gpt-6.2-astra": OPENAI_GPT_62_CAPS,
+    "gpt-6.2-sol": OPENAI_GPT_62_CAPS,
+    "gpt-6.1-terra": OPENAI_GPT_6_CAPS,
+    "gpt-6-luna": OPENAI_GPT_6_CAPS,
+  },
   "codex": {
+    "gpt-6.2-astra": CODEX_GPT_62_ASTRA_CAPS,
+    "gpt-6.2-astra-review": CODEX_GPT_62_ASTRA_CAPS,
+    "gpt-6.2-sol": CODEX_GPT_62_SOL_CAPS,
+    "gpt-6.2-sol-review": CODEX_GPT_62_SOL_CAPS,
+    "gpt-6.1-terra": CODEX_GPT_62_SOL_CAPS,
+    "gpt-6.1-terra-review": CODEX_GPT_62_SOL_CAPS,
     "gpt-6-astra":               { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
     "gpt-6.1-sol":             { vision: true, reasoning: true, search: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 272000, maxOutput: 128000 },
     "gpt-6.1-sol-review":      { vision: true, reasoning: true, search: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 272000, maxOutput: 128000 },

@@ -145,6 +145,7 @@ const INTERNAL_MODELS_FETCH_HEADER = "x-ar-internal-models-fetch";
 
 // LLM kind sentinel — combos/models with no explicit kind default to LLM
 const LLM_KIND = "llm";
+const RETIRED_MODEL_PROVIDERS = new Set(["mmf", "mimo-free"]);
 
 // Map per-model `type` field (in PROVIDER_MODELS) to service kind.
 // Models without `type` are treated as LLM.
@@ -233,6 +234,7 @@ async function fetchCompatibleModelIds(connection) {
 // Provider matches kindFilter when its serviceKinds intersect the requested kinds.
 // LLM is the default kind for providers missing serviceKinds.
 function providerMatchesKinds(providerId, kindFilter) {
+  if (RETIRED_MODEL_PROVIDERS.has(providerId)) return false;
   const provider = AI_PROVIDERS[providerId];
   const kinds = Array.isArray(provider?.serviceKinds) && provider.serviceKinds.length > 0
     ? provider.serviceKinds
@@ -256,11 +258,13 @@ export async function buildModelsList(kindFilter, options = {}) {
   // apirouter instance's fetchCompatibleModelIds — skip dynamic fetch to break
   // cross-instance recursive loops.
   const skipDynamicFetch = options.skipDynamicFetch === true;
+  const activeOnly = options.activeOnly === true;
   let connections = [];
   try {
     connections = await getProviderConnections();
     connections = connections.filter(c => c.isActive !== false);
   } catch (e) {
+    if (activeOnly) throw e;
     console.log("Could not fetch providers, returning all models");
   }
 
@@ -268,6 +272,7 @@ export async function buildModelsList(kindFilter, options = {}) {
   try {
     combos = await getCombos();
   } catch (e) {
+    if (activeOnly) throw e;
     console.log("Could not fetch combos");
   }
 
@@ -275,6 +280,7 @@ export async function buildModelsList(kindFilter, options = {}) {
   try {
     customModels = await getCustomModels();
   } catch (e) {
+    if (activeOnly) throw e;
     console.log("Could not fetch custom models");
   }
 
@@ -282,6 +288,7 @@ export async function buildModelsList(kindFilter, options = {}) {
   try {
     modelAliases = await getModelAliases();
   } catch (e) {
+    if (activeOnly) throw e;
     console.log("Could not fetch model aliases");
   }
 
@@ -289,6 +296,7 @@ export async function buildModelsList(kindFilter, options = {}) {
   try {
     disabledByAlias = await getDisabledModels();
   } catch (e) {
+    if (activeOnly) throw e;
     console.log("Could not fetch disabled models");
   }
   const isDisabled = (alias, modelId) => Array.isArray(disabledByAlias[alias]) && disabledByAlias[alias].includes(modelId);
@@ -316,7 +324,7 @@ export async function buildModelsList(kindFilter, options = {}) {
     models.push(entry);
   }
 
-  if (connections.length === 0) {
+  if (connections.length === 0 && !activeOnly) {
     // DB unavailable -> return static models, filtered by per-model kind
     const aliasToProviderId = Object.fromEntries(
       Object.entries(PROVIDER_ID_TO_ALIAS).map(([id, alias]) => [alias, id])
@@ -340,7 +348,7 @@ export async function buildModelsList(kindFilter, options = {}) {
       // Custom models without active connection are LLM-only by current schema
       if (!kindFilter.includes(LLM_KIND)) continue;
       const providerAlias = customModel.providerAlias;
-      if (!providerAlias) continue;
+      if (!providerAlias || RETIRED_MODEL_PROVIDERS.has(providerAlias)) continue;
 
       const modelId = String(customModel.id).trim();
       if (!modelId) continue;

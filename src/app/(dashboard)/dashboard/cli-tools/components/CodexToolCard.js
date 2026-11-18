@@ -165,7 +165,7 @@ export default function CodexToolCard({ tool, isExpanded, onToggle, baseUrl, api
       if (res.ok) {
         setMessage({
           type: "success",
-          text: `${data.message}. Restart Codex to reload native /model.`,
+          text: `${data.message}. Relaunch with ${data.launchCommand || "codex -p apirouter"}.`,
         });
         await checkCodexStatus();
       } else {
@@ -392,7 +392,7 @@ default_subagent_model = "${effectiveSubagentModel}"
 
               {codexStatus?.hasAPIRouter && (
                 <div className="rounded-lg border border-border bg-surface/40 px-3 py-2 text-xs text-text-muted">
-                  <div><strong className="text-text-main">Official:</strong> <code>codex</code></div>
+                  {codexStatus.usesProfile && <div><strong className="text-text-main">Official:</strong> <code>codex</code></div>}
                   <div><strong className="text-text-main">APIRouter:</strong> <code>{codexStatus.launchCommand || "codex -p apirouter"}</code></div>
                 </div>
               )}

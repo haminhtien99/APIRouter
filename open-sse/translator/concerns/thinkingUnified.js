@@ -389,12 +389,13 @@ export function applyThinking(targetFormat, model, body, provider = null, intent
   const reasoning = body.reasoning;
   stripAll(body);
   applyFormat(fmt, body, cfg, caps, supportedLevels, display);
-  // DeepSeek's Responses endpoint takes reasoning.effort, whereas its chat
-  // endpoint takes thinking + reasoning_effort. Keep Responses history intact.
-  if (fmt === "deepseek" && targetFormat === "openai-responses") {
+  // Native Responses endpoints take reasoning.effort and retain summary settings.
+  const publicOpenAI = provider === "openai" && fmt === "openai";
+  if (targetFormat === "openai-responses" && (publicOpenAI || fmt === "deepseek")) {
+    const effort = body.thinking?.type === "disabled" ? "none" : body.reasoning_effort;
     body.reasoning = {
       ...(reasoning && typeof reasoning === "object" && !Array.isArray(reasoning) ? reasoning : {}),
-      effort: body.thinking?.type === "disabled" ? "none" : body.reasoning_effort,
+      effort: publicOpenAI && effort === "auto" ? undefined : effort,
     };
     delete body.thinking;
     delete body.reasoning_effort;

@@ -27,7 +27,7 @@ vi.mock("open-sse/services/usage/google.js", () => ({
 }));
 vi.mock("@/sse/utils/logger.js", () => ({ debug: vi.fn(), info: vi.fn(), warn: vi.fn() }));
 
-const { getAntigravityQuotaCache, handleAntigravityQuotaError, refreshAntigravityQuota, clearAntigravityStrikes } = await import("@/sse/services/antigravityQuota.js");
+const { getAntigravityQuotaCache, handleAntigravityQuotaError, refreshAntigravityQuota } = await import("@/sse/services/antigravityQuota.js");
 const { getProviderCredentials } = await import("@/sse/services/auth.js");
 
 const MODEL = "claude-opus-4-6-thinking";
@@ -171,7 +171,7 @@ describe("Antigravity quota-aware routing", () => {
       await expect(handleAntigravityQuotaError(id, 429, MODEL, "token", {})).resolves.toBeNull();
       await expect(handleAntigravityQuotaError(id, 429, MODEL, "token", {})).resolves.toBeNull();
       await expect(handleAntigravityQuotaError(id, 429, MODEL, "token", {}))
-        .resolves.toBe(Date.parse("2026-08-26T00:15:00.000Z"));
+        .resolves.toBeNull();
     } finally { vi.useRealTimers(); }
   });
 
@@ -193,131 +193,52 @@ describe("Antigravity quota-aware routing", () => {
     }
   });
 
-  it("strike-breaks after 3 optimistic 429s within 60s and cache-blocks 15 minutes", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
-    // Quota API lies: reports 90% remaining while generation keeps 429ing.
-    mocks.getAntigravityUsage.mockResolvedValue({ quotas: {
-      [MODEL]: { remainingPercentage: 90, resetAt: FUTURE_RESET },
-    } });
+  it.each([409, 429])("never synthesizes a block after repeated %s with available quota", async (status) => {
+    const id = `ag-available-${status}`;
+    const quota = { remainingPercentage: 90, resetAt: FUTURE_RESET };
+    mocks.getAntigravityUsage.mockResolvedValue({ quotas: { [MODEL]: quota } });
+    mocks.getProviderConnections.mockResolvedValue([{ id, email: "a@example.com", isActive: true }]);
 
-    try {
-      const first = await handleAntigravityQuotaError("ag-strike", 429, MODEL, "token", {});
-      expect(first).toBeNull();
-      const second = await handleAntigravityQuotaError("ag-strike", 429, MODEL, "token", {});
-      expect(second).toBeNull();
-
-      const third = await handleAntigravityQuotaError("ag-strike", 429, MODEL, "token", {});
-      expect(third).toBe(Date.parse("2026-08-26T00:15:00.000Z"));
-    } finally {
-      vi.useRealTimers();
+    for (let i = 0; i < 6; i++) {
+      await expect(handleAntigravityQuotaError(id, status, MODEL, "token", {})).resolves.toBeNull();
     }
+    expect(getAntigravityQuotaCache().get(id)?.[MODEL]).toEqual(quota);
+    await expect(getProviderCredentials("antigravity", null, MODEL)).resolves.toMatchObject({ connectionId: id });
   });
 
-  it("resets the strike counter when strikes fall outside the 60s window", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
-    mocks.getAntigravityUsage.mockResolvedValue({ quotas: {
-      [MODEL]: { remainingPercentage: 90, resetAt: FUTURE_RESET },
-    } });
-
-    try {
-      await handleAntigravityQuotaError("ag-window", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-window", 429, MODEL, "token", {});
-      await vi.advanceTimersByTimeAsync(61_000);
-      const result = await handleAntigravityQuotaError("ag-window", 429, MODEL, "token", {});
-      expect(result).toBeNull(); // window lapsed — counter restarted at 1
-    } finally {
-      vi.useRealTimers();
-    }
-  });
-
-  it("strike-breaks when the quota API is unavailable (null reading) too", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
-    // Quota endpoint failing/forbidden => quota unknown. Strikes must still count.
+  it.each([409, 429])("never synthesizes a block after repeated %s when quota is unavailable", async (status) => {
+    const id = `ag-unavailable-${status}`;
     mocks.getAntigravityUsage.mockResolvedValue({ message: "forbidden", quotas: {} });
-
-    try {
-      await handleAntigravityQuotaError("ag-null", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-null", 429, MODEL, "token", {});
-      const third = await handleAntigravityQuotaError("ag-null", 429, MODEL, "token", {});
-      expect(third).toBe(Date.parse("2026-08-26T00:15:00.000Z"));
-    } finally {
-      vi.useRealTimers();
+    for (let i = 0; i < 6; i++) {
+      await expect(handleAntigravityQuotaError(id, status, MODEL, "token", {})).resolves.toBeNull();
     }
+    expect(getAntigravityQuotaCache().has(id)).toBe(false);
   });
 
-  it("persists the block into the shared cache so the next request skips the pair", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
-    mocks.getAntigravityUsage.mockResolvedValue({ quotas: {
-      [MODEL]: { remainingPercentage: 90, resetAt: FUTURE_RESET },
-    } });
-
-    try {
-      await handleAntigravityQuotaError("ag-persist", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-persist", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-persist", 429, MODEL, "token", {});
-
-      // The synthesized entry must be visible to the auth pre-filter reading
-      // the shared cache — and must survive an optimistic upstream refresh.
-      const cached = getAntigravityQuotaCache().get("ag-persist")?.[MODEL];
-      expect(cached).toMatchObject({ remainingPercentage: 0 });
-      expect(Date.parse(cached.resetAt)).toBe(Date.parse("2026-08-26T00:15:00.000Z"));
-
-      await refreshAntigravityQuota("ag-persist", "token", {});
-      expect(getAntigravityQuotaCache().get("ag-persist")?.[MODEL]).toMatchObject({
-        remainingPercentage: 0,
-      });
-    } finally {
-      vi.useRealTimers();
-    }
+  it.each([null, undefined, -1])("does not pre-filter unknown or invalid quota %s", async (remainingPercentage) => {
+    const id = `ag-select-unknown-${String(remainingPercentage)}`;
+    mocks.getProviderConnections.mockResolvedValue([{ id, email: "a@example.com", isActive: true }]);
+    getAntigravityQuotaCache().set(id, { [MODEL]: { remainingPercentage, resetAt: new Date(Date.now() + 60_000).toISOString() } });
+    await expect(getProviderCredentials("antigravity", null, MODEL)).resolves.toMatchObject({ connectionId: id });
   });
 
-  it("clears strike state and the synthesized block after a successful request", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
-    mocks.getAntigravityUsage.mockResolvedValue({ quotas: {
-      [MODEL]: { remainingPercentage: 90, resetAt: FUTURE_RESET },
+  it.each([90, null, undefined, -1])("does not report healthy or unknown quota %s as a lock when all accounts are excluded", async (remainingPercentage) => {
+    const id = `ag-excluded-${String(remainingPercentage)}`;
+    mocks.getProviderConnections.mockResolvedValue([{ id, email: "a@example.com", isActive: true }]);
+    getAntigravityQuotaCache().set(id, { [MODEL]: {
+      remainingPercentage, resetAt: new Date(Date.now() + 86400_000).toISOString(),
     } });
-
-    try {
-      await handleAntigravityQuotaError("ag-clear", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-clear", 429, MODEL, "token", {});
-      await handleAntigravityQuotaError("ag-clear", 429, MODEL, "token", {});
-      expect(getAntigravityQuotaCache().get("ag-clear")?.[MODEL]?.remainingPercentage).toBe(0);
-
-      clearAntigravityStrikes("ag-clear", MODEL);
-      // Synthesized entry gone — pair selectable again immediately.
-      expect(getAntigravityQuotaCache().get("ag-clear")?.[MODEL]).toBeUndefined();
-
-      // Two more 429s do NOT inherit earlier strikes: no block on the third-in-episode.
-      await handleAntigravityQuotaError("ag-clear", 429, MODEL, "token", {});
-      await expect(handleAntigravityQuotaError("ag-clear", 429, MODEL, "token", {})).resolves.toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    await expect(getProviderCredentials("antigravity", new Set([id]), MODEL)).resolves.toBeNull();
   });
 
-  it("anchors the window at the first strike: 3 strikes spread over 90s do not trip", async () => {
-    vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-08-26T00:00:00.000Z"));
+  it.each(["not-a-date", "2020-01-01T00:00:00.000Z", null])("does not return an invalid or expired upstream reset %s", async (resetAt) => {
+    const id = `ag-invalid-reset-${String(resetAt)}`;
     mocks.getAntigravityUsage.mockResolvedValue({ quotas: {
-      [MODEL]: { remainingPercentage: 90, resetAt: FUTURE_RESET },
+      [MODEL]: { remainingPercentage: 0, resetAt },
     } });
-
-    try {
-      await handleAntigravityQuotaError("ag-anchor", 429, MODEL, "token", {});      // t=0
-      await vi.advanceTimersByTimeAsync(45_000);
-      await handleAntigravityQuotaError("ag-anchor", 429, MODEL, "token", {});      // t=45s
-      await vi.advanceTimersByTimeAsync(45_000);
-      // t=90s: within 60s of strike #2 but outside 60s of strike #1 => new window
-      const result = await handleAntigravityQuotaError("ag-anchor", 429, MODEL, "token", {});
-      expect(result).toBeNull();
-    } finally {
-      vi.useRealTimers();
-    }
+    await expect(handleAntigravityQuotaError(id, 429, MODEL, "token", {})).resolves.toBeNull();
+    mocks.getProviderConnections.mockResolvedValue([{ id, email: "a@example.com", isActive: true }]);
+    await expect(getProviderCredentials("antigravity", null, MODEL)).resolves.toMatchObject({ connectionId: id });
   });
 
   it("keeps the optimistic path null without touching the quota cache", async () => {

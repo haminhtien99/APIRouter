@@ -1,4 +1,5 @@
 import fs from "fs/promises";
+import { randomUUID } from "node:crypto";
 import os from "os";
 import path from "path";
 import { getModelUpstreamId } from "../../open-sse/config/providerModels.js";
@@ -17,8 +18,6 @@ const TEMPLATE_FIELDS = [
   "default_reasoning_level",
   "supported_reasoning_levels",
   "shell_type",
-  "additional_speed_tiers",
-  "service_tiers",
   "default_reasoning_summary",
   "support_verbosity",
   "default_verbosity",
@@ -36,6 +35,9 @@ const TEMPLATE_FIELDS = [
 // Preserve the current client's model-specific prompts and tool behavior only
 // for its own models. Third-party models use the portable preset above.
 const NATIVE_TEMPLATE_FIELDS = [
+  "additional_speed_tiers",
+  "service_tiers",
+  "default_service_tier",
   "model_messages",
   "include_skills_usage_instructions",
   "include_plugin_usage_instructions",
@@ -50,12 +52,17 @@ const NATIVE_TEMPLATE_FIELDS = [
   "multi_agent_reasoning_effort",
 ];
 
-function modelIdentity(model) {
+export function modelIdentity(model) {
   const slash = model.id.indexOf("/");
   const alias = slash < 0 ? model.owned_by : model.id.slice(0, slash);
   const id = slash < 0 ? model.id : model.id.slice(slash + 1);
-  const upstreamId = getModelUpstreamId(alias, id).replace(/\([^()]+\)\s*$/, "");
-  return { provider: resolveProviderAlias(alias), id: upstreamId };
+  const upstream = getModelUpstreamId(alias, id);
+  const suffix = upstream.match(/\(([^()]+)\)\s*$/);
+  return {
+    provider: resolveProviderAlias(alias),
+    id: suffix ? upstream.slice(0, suffix.index) : upstream,
+    presetEffort: suffix?.[1],
+  };
 }
 
 export function getCodexHome() {
@@ -180,27 +187,31 @@ export function buildCodexModelCatalog(models, { template = null, templates = []
   return { models: entries };
 }
 
-async function readCodexTemplates(preferredModel) {
+export async function readCodexModelCache() {
   try {
     const cachePath = path.join(getCodexHome(), "models_cache.json");
     const cache = JSON.parse(await fs.readFile(cachePath, "utf8"));
-    const models = Array.isArray(cache?.models) ? cache.models : [];
-    const preferredId = modelIdentity({ id: preferredModel || "", owned_by: "cx" }).id;
-    return { templates: models, template: models.find((model) => model.slug === preferredId) || models[0] || null };
+    return Array.isArray(cache?.models) ? cache.models : [];
   } catch {
-    return { templates: [], template: null };
+    return [];
   }
 }
 
 export async function writeCodexModelCatalog(models, { preferredModel } = {}) {
   const catalogPath = getCodexModelCatalogPath();
-  const templates = await readCodexTemplates(preferredModel);
-  const catalog = buildCodexModelCatalog(models, templates);
-  const temporaryPath = `${catalogPath}.tmp`;
+  const templates = await readCodexModelCache();
+  const preferredId = modelIdentity({ id: preferredModel || "", owned_by: "cx" }).id;
+  const template = templates.find((model) => model.slug === preferredId) || templates[0] || null;
+  const catalog = buildCodexModelCatalog(models, { templates, template });
+  const temporaryPath = `${catalogPath}.${randomUUID()}.tmp`;
 
   await fs.mkdir(path.dirname(catalogPath), { recursive: true });
-  await fs.writeFile(temporaryPath, `${JSON.stringify(catalog, null, 2)}\n`, { mode: 0o600 });
-  await fs.rename(temporaryPath, catalogPath);
+  try {
+    await fs.writeFile(temporaryPath, `${JSON.stringify(catalog, null, 2)}\n`, { mode: 0o600 });
+    await fs.rename(temporaryPath, catalogPath);
+  } finally {
+    await fs.rm(temporaryPath, { force: true });
+  }
 
   const stat = await fs.stat(catalogPath);
   return {

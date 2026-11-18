@@ -25,9 +25,14 @@ export default {
   },
   transport: {
     baseUrl: "https://api.openai.com/v1/chat/completions",
+    responsesUrl: "https://api.openai.com/v1/responses",
     forceStream: true,
   },
   models: [
+    { id: "gpt-6.2-astra", name: "GPT-6.2 Astra", targetFormat: "openai-responses" },
+    { id: "gpt-6.2-sol", name: "GPT-6.2 Sol", targetFormat: "openai-responses" },
+    { id: "gpt-6.1-terra", name: "GPT-6.1 Terra", targetFormat: "openai-responses" },
+    { id: "gpt-6-luna", name: "GPT-6 Luna", targetFormat: "openai-responses" },
     { id: "gpt-5.4", name: "GPT-5.4" },
     { id: "gpt-5.4-mini", name: "GPT-5.4 Mini" },
     { id: "gpt-5.4-nano", name: "GPT-5.4 Nano" },

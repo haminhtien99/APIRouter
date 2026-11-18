@@ -5,6 +5,7 @@ import Link from "next/link";
 import { CardSkeleton } from "@/shared/components";
 import { CLI_TOOLS } from "@/shared/constants/cliTools";
 import { getModelsByProviderId, PROVIDER_ID_TO_ALIAS } from "@/shared/constants/models";
+import DeepSeekHarnessToolCard from "../components/DeepSeekHarnessToolCard";
 import {
   ClaudeToolCard, CodexToolCard, DroidToolCard, OpenClawToolCard,
   HermesToolCard, DefaultToolCard, OpenCodeToolCard, CoworkToolCard,
@@ -140,6 +141,8 @@ export default function ToolDetailClient({ toolId, machineId }) {
         return <KiloToolCard {...commonProps} activeProviders={getActiveProviders()} cloudEnabled={false} />;
       case "deepseek-tui":
         return <DeepSeekTuiToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={false} />;
+      case "deepseek-harness":
+        return <DeepSeekHarnessToolCard baseUrl={getBaseUrl()} />;
       case "jcode":
         return <JcodeToolCard {...commonProps} activeProviders={getActiveProviders()} hasActiveProviders={hasActiveProviders} cloudEnabled={false} />;
       case "grok-build":

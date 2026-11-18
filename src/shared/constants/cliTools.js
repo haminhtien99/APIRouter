@@ -330,6 +330,14 @@ amp --model "{{model}}"
 }`,
     },
   },
+  "deepseek-harness": {
+    id: "deepseek-harness",
+    name: "DeepSeek Harness (dsh)",
+    image: "/providers/deepseek.png",
+    color: "#4D6BFE",
+    description: "Sync APIRouter models and subagent routes into a local dsh profile",
+    configType: "custom",
+  },
   "deepseek-tui": {
     id: "deepseek-tui",
     name: "DeepSeek TUI",

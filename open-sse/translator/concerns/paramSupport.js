@@ -6,6 +6,12 @@ import { getCapabilitiesForModel } from "../../providers/capabilities.js";
 // Each rule: optional provider, regex match on model, list of params to drop.
 // A param is removed only when it is present (!== undefined).
 const STRIP_RULES = [
+  {
+    provider: "openai",
+    match: /^gpt-(?:6\.2-(?:astra|sol)|6\.1-terra|6-luna)$/,
+    drop: ["temperature", "top_p", "logprobs", "top_logprobs"],
+    dropIncludes: ["message.output_text.logprobs"],
+  },
   // All Claude models: temperature deprecated/rejected upstream (Anthropic 400). #1748
   { match: /claude/i, drop: ["temperature"] },
   // GitHub Copilot gpt-5.4: temperature unsupported.
@@ -46,6 +52,9 @@ export function stripUnsupportedParams(provider, model, body) {
     if (!matches(rule, model)) continue;
     for (const key of rule.drop || []) {
       if (body[key] !== undefined) delete body[key];
+    }
+    if (rule.dropIncludes && Array.isArray(body.include)) {
+      body.include = body.include.filter((field) => !rule.dropIncludes.includes(field));
     }
     // CF Workers AI oneOf root schema only accepts content as plain string (#1926)
     if (rule.flattenContent && Array.isArray(body.messages)) {

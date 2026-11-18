@@ -1,3 +1,16 @@
+# v1.2.0 (2026-11-18)
+
+## Features
+
+- **DeepSeek Harness** can sync APIRouter models, input modalities, reasoning levels, and subagent model choices from CLI Tools and the dashboard.
+- **OpenAI and Codex** include GPT-6.2 Astra, GPT-6.2 Sol, and GPT-6.1 Terra with their model capabilities, pricing, and reasoning levels.
+
+## Fixes
+
+- **Codex** can refresh the native model picker for both a dedicated APIRouter profile and a legacy APIRouter config.
+- **Antigravity** uses upstream model quota to decide when to skip a connection and sends the expected chat request envelope.
+- **Model catalogs** omit the retired Xiaomi MiMo Free entries.
+
 # v0.5.82-dev.5 (2026-10-14)
 
 ## Fixes

@@ -2,7 +2,7 @@ import { withCodexReviewModels } from "../models/helpers.js";
 
 // Codex CLI version seen by OpenAI's backend — single source for the Version /
 // User-Agent identity headers. Bump when the installed codex CLI is upgraded.
-const CODEX_CLI_VERSION = "0.162.1";
+const CODEX_CLI_VERSION = "0.169.0";
 
 export default {
   id: "codex",
@@ -50,6 +50,11 @@ export default {
     },
   },
   models: [
+    ...withCodexReviewModels([
+      { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
+      { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
+      { id: "gpt-6.1-terra", name: "GPT-6.1 Terra" },
+    ]),
     { id: "gpt-6-astra", name: "GPT 6.0 Astra" },
     { id: "gpt-6.1-sol", name: "GPT 6.1 Sol" },
     { id: "gpt-6.1-sol-review", name: "GPT 6.1 Sol Review", upstreamModelId: "gpt-6.1-sol", quotaFamily: "review" },

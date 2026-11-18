@@ -108,4 +108,11 @@ describe("native Codex passthrough thinking suffixes", () => {
     expect(body.model).toBe("gpt-5.6-terra");
     expect(body.reasoning).toEqual({ effort: "ultra" });
   });
+
+  it("forwards Ultra through a GPT-6.2 Astra review alias", async () => {
+    const body = await runNativeCodexRequest("gpt-6.2-astra-review(ultra)");
+
+    expect(body.model).toBe("gpt-6.2-astra");
+    expect(body.reasoning).toEqual({ effort: "ultra" });
+  });
 });

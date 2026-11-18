@@ -216,7 +216,7 @@ async function codexQuickSetup(port) {
   }
 
   // Get model selection
-  const model = await selectModelFromList("Select Codex Model", "cx/claude-sonnet-4-5-20250929", { excludeCombos: false });
+  const model = await selectModelFromList("Select Codex Model", "cx/gpt-6.2-sol", { excludeCombos: false });
   if (!model) return;
 
   const result = await api.applyCliToolSettings("codex", { baseUrl: endpoint, apiKey, model });
@@ -227,9 +227,10 @@ async function codexQuickSetup(port) {
 async function codexSyncModels() {
   const result = await api.syncCliToolModels("codex");
   const count = result.data?.modelCatalog?.modelCount;
-  const successMessage = Number.isFinite(count)
-    ? `Synced ${count} models and combos to native /model. Restart Codex to reload.`
-    : "Native /model catalog synced. Restart Codex to reload.";
+  const countMessage = Number.isFinite(count)
+    ? `Synced ${count} models and combos to native /model.`
+    : "Native /model catalog synced.";
+  const successMessage = `${countMessage} Relaunch with ${result.data?.launchCommand || "codex -p apirouter"}.`;
   showStatus(result.success ? successMessage : `Failed: ${result.error}`, result.success ? "success" : "error");
   await pause();
 }
@@ -587,6 +588,22 @@ async function showHermesMenu(port, breadcrumb = []) {
   });
 }
 
+async function syncDeepSeekHarness(endpoint) {
+  const status = await api.getCliToolSettings("deepseek-harness");
+  if (!status.success || !status.data.installed) {
+    showStatus(status.error || "Launch the dsh web profile once to initialize it.", "error");
+    await pause();
+    return;
+  }
+  const result = status.data.baseUrl
+    ? await api.syncCliToolModels("deepseek-harness")
+    : await api.applyCliToolSettings("deepseek-harness", { baseUrl: endpoint });
+  showStatus(result.success
+    ? `Synced ${result.data.modelCount} models and ${result.data.subagentModelCount} subagent routes. Reload dsh to use the catalog.`
+    : `Failed: ${result.error}`, result.success ? "success" : "error");
+  await pause();
+}
+
 // ─── Main CLI Tools Menu ──────────────────────────────────────────────────────
 
 /**
@@ -608,6 +625,10 @@ async function showCliToolsMenu(port, breadcrumb = []) {
       {
         label: "Codex CLI",
         action: async () => { await showCodexMenu(port, [...breadcrumb, "Codex CLI"]); return true; }
+      },
+      {
+        label: "DeepSeek Harness (dsh) · Sync models and subagents",
+        action: async () => { await syncDeepSeekHarness(endpoint); return true; }
       },
       {
         label: "Factory Droid",

@@ -143,7 +143,7 @@ export async function GET() {
       usesProfile: hasProfile,
       configPath: getCodexConfigPath(),
       profilePath: getAPIRouterProfilePath(),
-      launchCommand: `codex -p ${CODEX_APIROUTER_PROFILE_NAME}`,
+      launchCommand: hasProfile ? `codex -p ${CODEX_APIROUTER_PROFILE_NAME}` : "codex",
       statusSkillPath: getAPIRouterStatusSkillPath(),
       modelCatalog,
     });
@@ -210,21 +210,28 @@ export async function POST(request) {
 // PUT - Refresh native /model catalog without changing provider credentials
 export async function PUT() {
   try {
-    const profilePath = getAPIRouterProfilePath();
-    const { content, parsed } = await readTomlFile(profilePath);
-
-    if (!content || parsed.model_provider !== CODEX_APIROUTER_PROFILE_NAME) {
+    let configPath = getAPIRouterProfilePath();
+    let { parsed } = await readTomlFile(configPath);
+    if (parsed.model_provider !== CODEX_APIROUTER_PROFILE_NAME) {
+      configPath = getCodexConfigPath();
+      ({ parsed } = await readTomlFile(configPath));
+    }
+    if (parsed.model_provider !== CODEX_APIROUTER_PROFILE_NAME) {
       return NextResponse.json({ error: "Configure the Codex APIRouter profile first" }, { status: 400 });
     }
 
     const modelCatalog = await syncNativeModelCatalog(parsed.model);
-    parsed.model_catalog_json = modelCatalog.path;
-    await writeTomlFile(profilePath, parsed);
+    if (parsed.model_catalog_json !== modelCatalog.path) {
+      parsed.model_catalog_json = modelCatalog.path;
+      await writeTomlFile(configPath, parsed);
+    }
 
     return NextResponse.json({
       success: true,
       message: `Synced ${modelCatalog.modelCount} models and combos for native /model`,
       modelCatalog,
+      launchCommand: configPath === getAPIRouterProfilePath()
+        ? `codex -p ${CODEX_APIROUTER_PROFILE_NAME}` : "codex",
     });
   } catch (error) {
     console.log("Error syncing Codex model catalog:", error);

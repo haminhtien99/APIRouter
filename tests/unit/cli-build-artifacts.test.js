@@ -56,13 +56,23 @@ describe("CLI build server artifacts", () => {
     const root = createTempDir();
     const appDir = path.join(root, "apirouter");
     const cliAppDir = path.join(root, "cli-app");
-    writeFixture(appDir, "scripts/telegram-bot.mjs", "bot runtime");
-    writeFixture(appDir, "scripts/telegram-bot-lib.mjs", "bot library");
+    const runtimeFiles = [
+      "telegram-bot.mjs",
+      "telegram-bot-lib.mjs",
+      "codex-telegram-bot.mjs",
+      "codex-telegram-bridge-lib.mjs",
+      "codex-telegram-sessions.mjs",
+      "codex-telegram-hook.mjs",
+      "codex-telegram-smoke.mjs",
+      "install-codex-telegram-hooks.mjs",
+    ];
+    for (const file of runtimeFiles) writeFixture(appDir, `scripts/${file}`, file);
 
     copyTelegramBotRuntime(appDir, cliAppDir);
 
-    assert.equal(fs.readFileSync(path.join(cliAppDir, "scripts/telegram-bot.mjs"), "utf8"), "bot runtime");
-    assert.equal(fs.readFileSync(path.join(cliAppDir, "scripts/telegram-bot-lib.mjs"), "utf8"), "bot library");
+    for (const file of runtimeFiles) {
+      assert.equal(fs.readFileSync(path.join(cliAppDir, "scripts", file), "utf8"), file);
+    }
   });
 
   for (const { name, standalonePath } of [

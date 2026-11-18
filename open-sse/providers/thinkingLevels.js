@@ -33,11 +33,18 @@ const FORMAT_LEVELS = {
 };
 
 const CODEX_GPT_5_6_LEVELS = ["none", "minimal", "low", "medium", "high", "xhigh", "max"];
+const OPENAI_GPT_6_LEVELS = ["low", "medium", "high", "xhigh", "max"];
+const CODEX_GPT_62_LEVELS = [...OPENAI_GPT_6_LEVELS, "ultra"];
 
 // Model-name pattern overrides (glob, first match wins) — more precise than format default.
 const PATTERN_THINKING = [
   { provider: "deepseek", pattern: "*deepseek*", levels: ["none", "low", "high", "max"] },
-  { provider: "codex", pattern: "*gpt-6.1-sol*", levels: ["low", "medium", "high", "xhigh", "max", "ultra"] },
+  { provider: "openai", pattern: "gpt-6.2-*", levels: OPENAI_GPT_6_LEVELS },
+  { provider: "openai", pattern: "gpt-6.1-terra", levels: ["none", ...OPENAI_GPT_6_LEVELS] },
+  { provider: "openai", pattern: "gpt-6-luna", levels: ["none", ...OPENAI_GPT_6_LEVELS] },
+  { provider: "codex", pattern: "gpt-6.2-*", levels: CODEX_GPT_62_LEVELS },
+  { provider: "codex", pattern: "gpt-6.1-terra*", levels: CODEX_GPT_62_LEVELS },
+  { provider: "codex", pattern: "*gpt-6.1-sol*", levels: CODEX_GPT_62_LEVELS },
   { provider: "codex", pattern: "*gpt-6-astra*", levels: [...CODEX_GPT_5_6_LEVELS, "ultra"] },
   { provider: "codex", pattern: "*gpt-6-sol*", levels: [...CODEX_GPT_5_6_LEVELS, "ultra"] },
   { provider: "codex", pattern: "*gpt-6-luna*", levels: CODEX_GPT_5_6_LEVELS },

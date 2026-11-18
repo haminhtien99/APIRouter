@@ -21,6 +21,9 @@ const PROVIDER_MODELS = {
     { id: "claude-haiku-4-5-20251001" },
   ],
   cx: [
+    { id: "gpt-6.2-sol" },
+    { id: "gpt-6.2-astra" },
+    { id: "gpt-6.1-terra" },
     { id: "gpt-6.1-sol" },
     { id: "gpt-6-astra" },
     { id: "gpt-6-sol" },
@@ -91,6 +94,10 @@ const PROVIDER_MODELS = {
     { id: "claude-haiku-4.5" },
   ],
   openai: [
+    { id: "gpt-6.2-astra" },
+    { id: "gpt-6.2-sol" },
+    { id: "gpt-6.1-terra" },
+    { id: "gpt-6-luna" },
     { id: "gpt-4o" },
     { id: "gpt-4o-mini" },
     { id: "gpt-4-turbo" },
