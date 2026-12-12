@@ -21,6 +21,7 @@ const PROVIDER_MODELS = {
     { id: "claude-haiku-4-5-20251001" },
   ],
   cx: [
+    { id: "gpt-6.3-astra" },
     { id: "gpt-6.2-sol" },
     { id: "gpt-6.2-astra" },
     { id: "gpt-6.1-terra" },
@@ -28,8 +29,6 @@ const PROVIDER_MODELS = {
     { id: "gpt-6-astra" },
     { id: "gpt-6-sol" },
     { id: "gpt-6-luna" },
-    { id: "gpt-5.6-sol" },
-    { id: "gpt-5.6-terra" },
     { id: "gpt-5.6-luna" },
   ],
   gc: [

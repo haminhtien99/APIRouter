@@ -2,7 +2,7 @@ import { withCodexReviewModels } from "../models/helpers.js";
 
 // Codex CLI version seen by OpenAI's backend — single source for the Version /
 // User-Agent identity headers. Bump when the installed codex CLI is upgraded.
-const CODEX_CLI_VERSION = "0.169.0";
+const CODEX_CLI_VERSION = "0.177.3";
 
 export default {
   id: "codex",
@@ -51,21 +51,18 @@ export default {
   },
   models: [
     ...withCodexReviewModels([
+      { id: "gpt-6.3-astra", name: "GPT-6.3 Astra" },
       { id: "gpt-6.2-sol", name: "GPT-6.2 Sol" },
       { id: "gpt-6.2-astra", name: "GPT-6.2 Astra" },
       { id: "gpt-6.1-terra", name: "GPT-6.1 Terra" },
     ]),
-    { id: "gpt-6-astra", name: "GPT 6.0 Astra" },
     { id: "gpt-6.1-sol", name: "GPT 6.1 Sol" },
     { id: "gpt-6.1-sol-review", name: "GPT 6.1 Sol Review", upstreamModelId: "gpt-6.1-sol", quotaFamily: "review" },
+    { id: "gpt-6-astra", name: "GPT 6.0 Astra" },
     { id: "gpt-6-sol", name: "GPT 6.0 Sol" },
     { id: "gpt-6-sol-review", name: "GPT 6.0 Sol Review", upstreamModelId: "gpt-6-sol", quotaFamily: "review" },
     { id: "gpt-6-luna", name: "GPT 6.0 Luna" },
     { id: "gpt-6-luna-review", name: "GPT 6.0 Luna Review", upstreamModelId: "gpt-6-luna", quotaFamily: "review" },
-    { id: "gpt-5.6-sol", name: "GPT 5.6 Sol" },
-    { id: "gpt-5.6-sol-review", name: "GPT 5.6 Sol Review", upstreamModelId: "gpt-5.6-sol", quotaFamily: "review" },
-    { id: "gpt-5.6-terra", name: "GPT 5.6 Terra" },
-    { id: "gpt-5.6-terra-review", name: "GPT 5.6 Terra Review", upstreamModelId: "gpt-5.6-terra", quotaFamily: "review" },
     { id: "gpt-5.6-luna", name: "GPT 5.6 Luna" },
     { id: "gpt-5.6-luna-review", name: "GPT 5.6 Luna Review", upstreamModelId: "gpt-5.6-luna", quotaFamily: "review" },
     // Codex CLI's auto-review virtual model. Unlike the "-review" variants above it is not derived

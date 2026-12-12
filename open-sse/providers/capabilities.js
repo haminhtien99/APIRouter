@@ -168,6 +168,7 @@ const OPENAI_GPT_6_CAPS = { ...CODEX_GPT_56_DEFAULT_CAPS, contextWindow: 1050000
 const OPENAI_GPT_62_CAPS = { ...OPENAI_GPT_6_CAPS, thinkingCanDisable: false };
 const CODEX_GPT_62_SOL_CAPS = { ...OPENAI_GPT_62_CAPS, contextWindow: 500000 };
 const CODEX_GPT_62_ASTRA_CAPS = { ...CODEX_GPT_62_SOL_CAPS, contextWindow: 272000 };
+const CODEX_GPT_63_ASTRA_CAPS = { ...CODEX_GPT_62_ASTRA_CAPS, audioInput: true };
 
 /**
  * Provider-specific capability overrides. Keyed by provider alias/id.
@@ -197,6 +198,8 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-6-luna": OPENAI_GPT_6_CAPS,
   },
   "codex": {
+    "gpt-6.3-astra": CODEX_GPT_63_ASTRA_CAPS,
+    "gpt-6.3-astra-review": CODEX_GPT_63_ASTRA_CAPS,
     "gpt-6.2-astra": CODEX_GPT_62_ASTRA_CAPS,
     "gpt-6.2-astra-review": CODEX_GPT_62_ASTRA_CAPS,
     "gpt-6.2-sol": CODEX_GPT_62_SOL_CAPS,
@@ -204,8 +207,8 @@ export const PROVIDER_CAPABILITIES = {
     "gpt-6.1-terra": CODEX_GPT_62_SOL_CAPS,
     "gpt-6.1-terra-review": CODEX_GPT_62_SOL_CAPS,
     "gpt-6-astra":               { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
-    "gpt-6.1-sol":             { vision: true, reasoning: true, search: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 272000, maxOutput: 128000 },
-    "gpt-6.1-sol-review":      { vision: true, reasoning: true, search: true, thinkingFormat: "openai", thinkingCanDisable: false, contextWindow: 272000, maxOutput: 128000 },
+    "gpt-6.1-sol":               CODEX_GPT_62_SOL_CAPS,
+    "gpt-6.1-sol-review":        CODEX_GPT_62_SOL_CAPS,
     "gpt-6-sol":                 { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
     "gpt-6-sol-review":          { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },
     "gpt-6-luna":                { vision: true, reasoning: true, search: true, thinkingFormat: "openai", contextWindow: 272000, maxOutput: 128000 },

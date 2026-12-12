@@ -1,3 +1,10 @@
+# v1.2.1 (2026-12-12)
+
+## Fixes
+
+- **Codex** uses CLI identity 0.177.3 and lists GPT-6.3 Astra with its review route and Persistent reasoning option.
+- **Codex** removes the retired GPT-5.6 Sol and Terra chat models from the built-in model list.
+
 # v1.2.0 (2026-11-18)
 
 ## Features

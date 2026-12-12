@@ -8,7 +8,7 @@ const models = ["gpt-5.6-sol", "gpt-5.6-luna", "gpt-5.6-terra"];
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Codex GPT-5.6 image models", () => {
-  it.each(models)("exposes %s-image as an image model while retaining its chat entry", (model) => {
+  it.each(models)("exposes %s-image as an image model", (model) => {
     const catalog = getModelsByProviderId("codex");
     expect(catalog.filter((entry) => entry.id === `${model}-image`)).toHaveLength(1);
     expect(catalog.find((entry) => entry.id === `${model}-image`)).toMatchObject({
@@ -18,7 +18,6 @@ describe("Codex GPT-5.6 image models", () => {
     });
     expect(isValidModel("cx", `${model}-image`)).toBe(true);
     expect(getModelType("cx", `${model}-image`)).toBe("image");
-    expect(catalog.find((entry) => entry.id === model)).toBeDefined();
     expect(getModelType("cx", model)).not.toBe("image");
   });
 

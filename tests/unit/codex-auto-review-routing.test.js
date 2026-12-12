@@ -12,13 +12,19 @@ import { getModelInfoCore } from "../../open-sse/services/model.js";
 // through prefix inference to the "openai" default and failed with
 // "No active credentials for provider: openai".
 describe("codex auto-review routing (#1398)", () => {
-  it("exposes current GPT-6 Codex models before legacy GPT-5.6 models", () => {
+  it("lists the current Codex models and routes the GPT-6.3 Astra review alias", () => {
     const modelIds = getProviderModels("cx").map((model) => model.id);
 
+    expect(modelIds[0]).toBe("gpt-6.3-astra");
+    expect(modelIds).toContain("gpt-6.3-astra-review");
     expect(modelIds).toContain("gpt-6-sol");
     expect(modelIds).toContain("gpt-6-sol-review");
     expect(modelIds).toContain("gpt-6-luna");
-    expect(modelIds.indexOf("gpt-6-sol")).toBeLessThan(modelIds.indexOf("gpt-5.6-sol"));
+    expect(modelIds).toContain("gpt-5.6-luna");
+    expect(modelIds.filter((id) => /^gpt-5\.6-(sol|terra)(-review)?$/.test(id))).toEqual([]);
+    expect(getModelUpstreamId("cx", "gpt-6.3-astra-review")).toBe("gpt-6.3-astra");
+    expect(getModelQuotaFamily("cx", "gpt-6.3-astra-review")).toBe("review");
+    expect(getModelUpstreamId("cx", "gpt-5.6-sol-review")).toBe("gpt-5.6-sol");
     expect(getModelUpstreamId("cx", "gpt-6-sol-review")).toBe("gpt-6-sol");
     expect(getModelQuotaFamily("cx", "gpt-6-sol-review")).toBe("review");
   });

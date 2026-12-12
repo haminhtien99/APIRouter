@@ -69,7 +69,9 @@ const appendCodexReviewModels = (models) => models.flatMap((model) => {
   ];
 });
 
-const parseCodexModels = (data) => appendCodexReviewModels(parseOpenAIStyleModels(data));
+const parseCodexModels = (data) => appendCodexReviewModels(
+  parseOpenAIStyleModels(data).filter((model) => !model?.visibility || model.visibility === "list")
+);
 
 const createOpenAIModelsConfig = (url) => ({
   url,

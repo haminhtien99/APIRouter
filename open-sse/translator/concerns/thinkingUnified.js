@@ -39,7 +39,7 @@ export function parseSuffix(model) {
   const raw = m[2].trim().toLowerCase();
   if (raw === "none" || raw === "off") return { cleanModel, override: { mode: "none" } };
   if (raw === "auto") return { cleanModel, override: { mode: "auto" } };
-  if (raw === "ultra") return { cleanModel, override: { mode: "level", level: raw } };
+  if (raw === "ultra" || raw === "persistent") return { cleanModel, override: { mode: "level", level: raw } };
   if (/^\d+$/.test(raw)) return { cleanModel, override: { mode: "budget", budget: Number(raw) } };
   if (LEVEL_TO_BUDGET[raw] !== undefined) return { cleanModel, override: { mode: "level", level: raw } };
   return { cleanModel, override: null };
@@ -142,11 +142,12 @@ function toLevel(cfg) {
   return null;
 }
 
-function normalizeOpenAILevel(level, supportedLevels) {
+export function normalizeOpenAILevel(level, supportedLevels) {
   if ((level === "none" || level === "minimal") && supportedLevels?.includes("low") && !supportedLevels.includes(level)) return "low";
-  if (level !== "max" && level !== "ultra") return level;
+  if (level !== "max" && level !== "ultra" && level !== "persistent") return level;
   if (supportedLevels?.includes(level)) return level;
-  if (level === "ultra" && supportedLevels?.includes("max")) return "max";
+  if (level === "persistent" && supportedLevels?.includes("ultra")) return "ultra";
+  if (level !== "max" && supportedLevels?.includes("max")) return "max";
   return "xhigh";
 }
 
