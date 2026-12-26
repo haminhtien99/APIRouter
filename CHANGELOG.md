@@ -1,3 +1,10 @@
+# v1.2.2 (2026-12-26)
+
+## Fixes
+
+- **CLI OAuth** shows the provider's callback URL prefix and explains how to finish Codex sign-in even if localhost does not load.
+- **CLI clipboard** limits each copy attempt to 750 ms, falls back from `xclip` to `xsel` on Linux, and prompts for manual copying if automatic copying fails.
+
 # v1.2.1 (2026-12-12)
 
 ## Fixes

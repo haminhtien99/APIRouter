@@ -1,6 +1,6 @@
 {
   "name": "apirouter-app",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "APIRouter local AI account and provider gateway",
   "private": true,
   "bin": {

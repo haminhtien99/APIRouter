@@ -515,16 +515,21 @@ async function handleAddOAuthConnection(providerId) {
   clearScreen();
   showHeader("🔐 OAuth Login", `Providers > ${provider.name} > Add Connection`);
   
-  console.log(`  ${COLORS.bold}${COLORS.cyan}1.${COLORS.reset} Open this URL in your browser:`);
+  console.log(`  ${COLORS.bold}${COLORS.cyan}1.${COLORS.reset} Open this link in your browser and sign in:`);
   console.log(`     ${COLORS.dim}${authUrl}${COLORS.reset}`);
   if (copyToClipboard(authUrl)) {
     console.log(`     \x1b[32m✓ Link copied to clipboard!\x1b[0m`);
+  } else {
+    console.log(`     ${COLORS.dim}Copy the link manually if needed.${COLORS.reset}`);
   }
   console.log();
-  console.log(`  ${COLORS.bold}${COLORS.cyan}2.${COLORS.reset} Complete authorization in browser`);
-  console.log();
-  console.log(`  ${COLORS.bold}${COLORS.cyan}3.${COLORS.reset} Copy the callback URL from address bar`);
-  console.log(`     ${COLORS.dim}(looks like: http://localhost:20228/callback?code=...)${COLORS.reset}`);
+  console.log(`  ${COLORS.bold}${COLORS.cyan}2.${COLORS.reset} Copy the full URL from the address bar, paste it below, and press Enter.`);
+  if (redirectUri) {
+    console.log(`     ${COLORS.dim}(starts with: ${redirectUri})${COLORS.reset}`);
+  }
+  if (providerId === "codex") {
+    console.log(`     ${COLORS.dim}If localhost does not load, copy the URL anyway.${COLORS.reset}`);
+  }
   console.log();
   
   const callbackUrl = await prompt("  Paste callback URL: ");
